@@ -1,0 +1,128 @@
+:root {
+  --brand-primary: #0b5ed7;
+  --brand-dark: #084298;
+  --brand-soft: #eef5ff;
+  --surface-bg: #f3f6fa;
+  --card-border: #e2e8f0;
+}
+
+body {
+  background-color: var(--surface-bg);
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  color: #1e293b;
+}
+
+.login-box {
+  max-width: 440px;
+  margin: 64px auto;
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+}
+
+.app-navbar {
+  background: linear-gradient(90deg, var(--brand-dark) 0%, var(--brand-primary) 100%);
+}
+
+.meeting-card {
+  cursor: pointer;
+  transition: all 0.18s ease;
+  border: 1px solid var(--card-border);
+  border-left: 4px solid var(--brand-primary);
+  border-radius: 10px;
+}
+
+.meeting-card:hover,
+.meeting-card.active {
+  background-color: var(--brand-soft);
+  border-color: #93c5fd;
+  border-left-color: var(--brand-dark);
+  transform: translateX(2px);
+}
+
+.opinion-item {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--card-border);
+}
+
+.chair-reply-box {
+  background-color: var(--brand-soft);
+  border-left: 3px solid var(--brand-primary);
+  padding: 10px 12px;
+  margin-top: 10px;
+  border-radius: 6px;
+}
+
+.poll-box {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 16px;
+  border: 1px solid var(--card-border);
+}
+
+.poll-option-row {
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  margin-bottom: 8px;
+}
+
+.poll-option-row.selected-option {
+  background-color: #ecfdf5;
+  border-color: #6ee7b7;
+}
+
+.doc-viewer-frame {
+  width: 100%;
+  height: 74vh;
+  min-height: 480px;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  background: #f8f9fa;
+}
+
+.image-viewer-box {
+  text-align: center;
+  background: #1e293b;
+  padding: 16px;
+  border-radius: 8px;
+  max-height: 74vh;
+  overflow: auto;
+}
+
+.image-viewer-box img {
+  max-width: 100%;
+  max-height: 68vh;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.drop-zone {
+  border: 2px dashed #198754;
+  border-radius: 10px;
+  padding: 18px;
+  text-align: center;
+  background-color: #f8fffb;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.drop-zone:hover,
+.drop-zone.dragover {
+  background-color: #e6f7ee;
+  border-color: #0f5132;
+}
+
+.nav-tabs .nav-link {
+  color: #475569;
+  font-weight: 600;
+  border-radius: 8px 8px 0 0;
+}
+
+.nav-tabs .nav-link.active {
+  color: var(--brand-dark);
+}
