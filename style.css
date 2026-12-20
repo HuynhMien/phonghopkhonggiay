@@ -126,3 +126,51 @@ body {
 .nav-tabs .nav-link.active {
   color: var(--brand-dark);
 }
+/* Khung Tổng hợp ý kiến & Kết luận: cho phép mở rộng */
+.summary-panel.is-expanded {
+  position: fixed;
+  inset: 20px;
+  z-index: 2000;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.35);
+  display: flex;
+  flex-direction: column;
+}
+
+.summary-panel.is-expanded .card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.summary-panel.is-expanded #summaryPreview,
+.summary-panel.is-expanded #txtSummary {
+  flex: 1;
+  max-height: none !important;
+  min-height: 0;
+}
+
+/* Tô đậm rõ phần "1. Đ/c Họ tên (Khoa):" trong bản xem trước */
+.summary-preview {
+  max-height: 280px;
+  overflow-y: auto;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.summary-lead-bold {
+  font-weight: 800;
+  color: #0f172a;
+}
+
+#txtSummary {
+  resize: vertical;
+  min-height: 180px;
+}
