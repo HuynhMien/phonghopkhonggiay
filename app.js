@@ -331,7 +331,7 @@ function selectMeeting(meetingId) {
   }
 
   const summaryEl = document.getElementById('txtSummary');
-  const serverSummary = mtg.Summary || '';
+  const serverSummary = dedupeSummaryText(mtg.Summary || '');
 
   if (isSwitchingMeeting) {
     isSummaryDirty = false;
@@ -718,8 +718,34 @@ function escapeHtmlSimple(str) {
     .replace(/>/g, '&gt;');
 }
 
+
+function dedupeSummaryText(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) return '';
+
+  // Tách theo các khối bắt đầu bằng tiêu đề tổng hợp và loại bỏ khối trùng
+  const blocks = text.split(/(?=TỔNG HỢP Ý KIẾN THẢO LUẬN\b)/g).map(s => s.trim()).filter(Boolean);
+  const uniqueBlocks = [...new Set(blocks)];
+  let cleaned = uniqueBlocks.join('\n\n');
+
+  // Loại bỏ các dòng trùng lặp
+  const seenLines = new Set();
+  cleaned = cleaned
+    .split('\n')
+    .filter(line => {
+      const key = line.trim();
+      if (!key) return true;
+      if (seenLines.has(key)) return false;
+      seenLines.add(key);
+      return true;
+    })
+    .join('\n');
+
+  return cleaned;
+}
+
 function renderSummaryPreview() {
-  const txt = document.getElementById('txtSummary')?.value || '';
+  const txt = dedupeSummaryText(document.getElementById('txtSummary')?.value || '');
   const preview = document.getElementById('summaryPreview');
   if (!preview) return;
   if (!txt.trim()) {
@@ -789,7 +815,8 @@ function autoDraftSummary(mode) {
 }
 
 async function saveSummary() {
-  const summaryVal = document.getElementById('txtSummary').value;
+  const summaryVal = dedupeSummaryText(document.getElementById('txtSummary').value);
+  document.getElementById('txtSummary').value = summaryVal;
   const res = await callApi('synthesizeOpinions', {
     meetingId: selectedMeetingId,
     summaryText: summaryVal,
