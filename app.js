@@ -338,6 +338,7 @@ function selectMeeting(meetingId) {
     lastLoadedMeetingSummary = serverSummary;
     summaryEl.value = serverSummary;
   } else {
+    // Tránh tự ghi đè khung tổng hợp khi người dùng đang chỉnh sửa hoặc đang có thay đổi chưa lưu
     if (!isSummaryDirty && document.activeElement.id !== 'txtSummary') {
       lastLoadedMeetingSummary = serverSummary;
       summaryEl.value = serverSummary;
@@ -558,35 +559,29 @@ function openDocumentViewer(docId) {
   const bodyEl = document.getElementById('viewDocBody');
   const cat = detectFileCategory(doc);
   const fileId = doc.DriveFileId || extractDriveFileId(doc.FileUrl);
-  const rawPreview = String(doc.PreviewUrl || '').trim();
-  const isValidHttpUrl = (u) => /^https?:\/\//i.test(u);
-  const previewUrl = isValidHttpUrl(rawPreview)
-    ? rawPreview
-    : (fileId ? `https://drive.google.com/file/d/${fileId}/preview` : '');
+  const previewUrl = doc.PreviewUrl || (fileId ? `https://drive.google.com/file/d/${fileId}/preview` : '');
 
   new bootstrap.Modal(document.getElementById('modalViewDoc')).show();
 
   if (cat === 'IMAGE') {
     const imgSrc = fileId
       ? `https://drive.google.com/thumbnail?id=${fileId}&sz=w2000`
-      : (isValidHttpUrl(doc.FileUrl) ? doc.FileUrl : '');
-    if (imgSrc) {
-      bodyEl.innerHTML = `
-        <div class="image-viewer-box">
-          <img src="${imgSrc}" alt="${escapeAttr(doc.Title || 'Ảnh tài liệu')}"
-               onerror="this.onerror=null; this.parentElement.innerHTML=${previewUrl ? `'<iframe src=\'${escapeAttr(previewUrl)}\' class=\'doc-viewer-frame\' allow=\'autoplay\'></iframe>'` : `'Không tải được ảnh xem trước.'`};">
-        </div>
-      `;
-      return;
-    }
-  }
-
-  if (previewUrl) {
-    bodyEl.innerHTML = `<iframe src="${escapeAttr(previewUrl)}" class="doc-viewer-frame" allow="autoplay"></iframe>`;
+      : doc.FileUrl;
+    bodyEl.innerHTML = `
+      <div class="image-viewer-box">
+        <img src="${imgSrc}" alt="${doc.Title || 'Ảnh tài liệu'}"
+             onerror="this.onerror=null; this.parentElement.innerHTML='<iframe src=\'${previewUrl}\' class=\'doc-viewer-frame\' allow=\'autoplay\'></iframe>';">
+      </div>
+    `;
     return;
   }
 
-  if (isValidHttpUrl(doc.FileUrl)) {
+  if (previewUrl) {
+    bodyEl.innerHTML = `<iframe src="${previewUrl}" class="doc-viewer-frame" allow="autoplay"></iframe>`;
+    return;
+  }
+
+  if (doc.FileUrl) {
     const gviewUrl = `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(doc.FileUrl)}`;
     bodyEl.innerHTML = `<iframe src="${gviewUrl}" class="doc-viewer-frame"></iframe>`;
     return;
@@ -628,7 +623,7 @@ function renderOpinions(meetingId) {
     const chairReplyForm = CHAIR_ROLES.includes(currentUser.Role) ? `
       <div class="mt-2 pt-2 border-top">
         <div class="input-group input-group-sm">
-          <input type="text" id="replyInput_${o.OpinionID}" class="form-control"
+          <input type="text" id="replyInput_${o.OpinionID}" class="form-control" 
                  placeholder="Nhập nội dung Chủ tọa phản hồi cho Đ/c ${o.FullName}..."
                  value="${o.ChairReply ? String(o.ChairReply).replace(/"/g, '&quot;') : ''}">
           <button onclick="sendChairReply('${o.OpinionID}')" class="btn btn-outline-primary">
@@ -723,41 +718,23 @@ function escapeHtmlSimple(str) {
     .replace(/>/g, '&gt;');
 }
 
+
 function dedupeSummaryText(rawText) {
   const text = String(rawText || '').trim();
   if (!text) return '';
 
-  const blocks = text
-    .split(/(?=TỔNG HỢP Ý KIẾN THẢO LUẬN(?:\s*\([^)]*\))?\s*:?)/gi)
-    .map(s => s.trim())
-    .filter(Boolean);
-
-  const seenBlockKeys = new Set();
-  const uniqueBlocks = [];
-  for (const b of blocks) {
-    const normKey = b
-      .replace(/^TỔNG HỢP Ý KIẾN THẢO LUẬN(?:\s*\([^)]*\))?\s*:?/i, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .toLowerCase();
-    if (normKey && seenBlockKeys.has(normKey)) continue;
-    if (normKey) seenBlockKeys.add(normKey);
-    uniqueBlocks.push(b);
-  }
-
+  // Tách theo các khối bắt đầu bằng tiêu đề tổng hợp và loại bỏ khối trùng
+  const blocks = text.split(/(?=TỔNG HỢP Ý KIẾN THẢO LUẬN\b)/g).map(s => s.trim()).filter(Boolean);
+  const uniqueBlocks = [...new Set(blocks)];
   let cleaned = uniqueBlocks.join('\n\n');
+
+  // Loại bỏ các dòng trùng lặp
   const seenLines = new Set();
   cleaned = cleaned
     .split('\n')
     .filter(line => {
       const key = line.trim();
       if (!key) return true;
-      if (/^TỔNG HỢP Ý KIẾN THẢO LUẬN/i.test(key)) {
-        const headerKey = key.replace(/\(\d+\s*ý kiến\)/i, '').toLowerCase();
-        if (seenLines.has(headerKey)) return false;
-        seenLines.add(headerKey);
-        return true;
-      }
       if (seenLines.has(key)) return false;
       seenLines.add(key);
       return true;
@@ -815,6 +792,7 @@ function autoDraftSummary(mode) {
     return;
   }
 
+  // Chế độ 'NEW': chỉ lấy ý kiến chưa tổng hợp (Status === 'NEW') và không lặp lại ý kiến đã có trong khung
   const currentText = box.value || '';
   const newOpinions = meetingOpinions.filter(o => {
     const isNew = String(o.Status || '').toUpperCase() === 'NEW';
@@ -998,6 +976,7 @@ function printSynthesisReport() {
   win.document.close();
 }
 
+
 // ==========================================
 // 5B. XUẤT MẪU BÁO CÁO KẾT QUẢ BIỂU QUYẾT (WORD / EXCEL / IN PDF)
 // ==========================================
@@ -1146,7 +1125,7 @@ function exportPollResultDoc() {
     </html>
   `;
 
-  const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+  const blob = new Blob(['﻿', html], { type: 'application/msword' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -1176,7 +1155,7 @@ function exportPollResultExcel() {
     </html>
   `;
 
-  const blob = new Blob(['\ufeff', excelHtml], { type: 'application/vnd.ms-excel' });
+  const blob = new Blob(['﻿', excelHtml], { type: 'application/vnd.ms-excel' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -1249,7 +1228,6 @@ function selectDraftPollOption(pollId, option) {
   }
   renderPolls(selectedMeetingId);
 }
-
 function toggleOtherDetailField() {
   const checked = document.getElementById('pAllowOtherDetail')?.checked;
   const wrap = document.getElementById('otherDetailWrap');
