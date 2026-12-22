@@ -1,7 +1,7 @@
 // Tự động nhận diện origin khi chạy qua Reverse Proxy / VPS / Tunnel,
 // và giữ fallback Google Apps Script khi mở từ GitHub Pages hoặc file cục bộ.
 (function () {
-  const FALLBACK_GAS_URL = 'https://script.google.com/macros/s/AKfycbzxnfLSKAArY7ayVmI0yO3hv0GNZnwV7NBjtE4V8ldqvXMzPhdGKKZu9_jePQ7RGZQw/exec';
+  const FALLBACK_GAS_URL = 'https://script.google.com/macros/s/AKfycbw4vNHdLxDoPJQwcm7huaCe_gri6nq4XhPJAWXGl4lP_lkEvkFEPPh-xf2OSS1DAzQv/exec';
   const isLocalOrGithub =
     window.location.protocol === 'file:' ||
     window.location.hostname.includes('github.io') ||
