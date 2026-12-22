@@ -137,7 +137,11 @@ function initApp() {
     document.getElementById('pollExportControls').classList.remove('d-none');
     document.getElementById('opinionPrivacyBadge').innerText = 'Chế độ điều hành: Xem toàn bộ ý kiến';
   } else {
-    document.getElementById('txtSummary').readOnly = true;
+    const sumEl = document.getElementById('txtSummary');
+    if (sumEl) {
+      sumEl.readOnly = true;
+      sumEl.classList.add('d-none');
+    }
     document.getElementById('opinionPrivacyBadge').innerText = 'Chế độ đại biểu: Chỉ hiển thị ý kiến của bạn';
   }
 
@@ -833,11 +837,25 @@ function dedupeSummaryText(rawText) {
 }
 
 function renderSummaryPreview() {
+  const txt = dedupeSummaryText(document.getElementById('txtSummary')?.value || '');
   const preview = document.getElementById('summaryPreview');
   if (!preview) return;
-  // Ẩn khung xem trước trùng lặp với vùng nhập liệu chính
-  preview.classList.add('d-none');
-  preview.innerHTML = '';
+
+  preview.classList.remove('d-none');
+  if (!txt.trim()) {
+    preview.innerHTML = '<span class="text-muted">Chưa có nội dung tổng hợp...</span>';
+    return;
+  }
+
+  const htmlLines = txt.split('\n').map(line => {
+    const safe = escapeHtmlSimple(line);
+    // Tô đậm dòng dạng: 1. Đ/c Lê Chí Hải (CNTT): hoặc 1. Đ/c Lê Chí Hải:
+    return safe.replace(
+      /^(\s*\d+\.\s*Đ\/c\s+[^:]+:)/,
+      '<strong class="summary-lead-bold">$1</strong>'
+    );
+  });
+  preview.innerHTML = htmlLines.join('<br>');
 }
 
 function toggleExpandSummary() {
@@ -957,7 +975,7 @@ function exportSynthesisDoc() {
         <tbody>${rowsHtml || '<tr><td colspan="4">Không có ý kiến</td></tr>'}</tbody>
       </table>
       <h4>II. NỘI DUNG TỔNG HỢP & KẾT LUẬN CỦA THƯ KÝ / CHỦ TRÌ</h4>
-      <div style="white-space: pre-line; border: 1px solid #ccc; padding: 10px;">${summary}</div>
+      <div style="white-space: pre-line; border: 1px solid #ccc; padding: 10px;">${escapeHtmlSimple(summary).replace(/^(\s*\d+\.\s*Đ\/c\s+[^:]+:)/gm, '<strong>$1</strong>')}</div>
       <br/>
       <table style="border:none;">
         <tr style="border:none;">
@@ -1049,7 +1067,7 @@ function printSynthesisReport() {
         <tbody>${rows}</tbody>
       </table>
       <h4>Kết luận / Tổng hợp chung:</h4>
-      <div style="white-space:pre-line; border:1px solid #999; padding:12px;">${summary}</div>
+      <div style="white-space:pre-line; border:1px solid #999; padding:12px;">${escapeHtmlSimple(summary).replace(/^(\s*\d+\.\s*Đ\/c\s+[^:]+:)/gm, '<strong>$1</strong>')}</div>
       <script>window.onload = () => { window.print(); };<\/script>
     </body></html>
   `);
